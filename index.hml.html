@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title> Doctor Directory</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<style>
+:root {
+  --emerald: #0d9b6b;
+  --emerald-light: #10c882;
+  --emerald-dark: #087a52;
+  --teal: #0f766e;
+  --navy: #0a1628;
+  --navy-mid: #0f1f3d;
+  --navy-soft: #162044;
+  --slate: #1e3a5f;
+  --gold: #f5a623;
+  --gold-light: #ffc04d;
+  --cream: #faf8f5;
+  --white: #ffffff;
+  --text-muted: #94a3b8;
+  --card-bg: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --gradient-hero: linear-gradient(135deg, #0a1628 0%, #0f2a4a 40%, #0d4a3a 100%);
+  --shadow-glow: 0 0 40px rgba(13,155,107,0.15);
+  --font-display: 'Playfair Display', serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--navy);
+  color: var(--white);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── GLOBAL UTILS ─── */
+.hidden { display: none !important; }
+.page { display: none; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ─── ANIMATED BACKGROUND ─── */
+.bg-orbs {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(80px); opacity: 0.12; animation: floatOrb 20s ease-in-out infinite;
+}
+.orb-1 { width: 600px; height: 600px; background: var(--emerald); top: -200px; right: -100px; animation-delay: 0s; }
+.orb-2 { width: 400px; height: 400px; background: #0066cc; bottom: -100px; left: -100px; animation-delay: -7s; }
+.orb-3 { width: 300px; height: 300px; background: var(--gold); top: 50%; left: 50%; animation-delay: -14s; }
+
+@keyframes floatOrb {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 30px) scale(0.9); }
+}
+
+/* ─── AUTH PAGE ─── */
+#auth-page {
+  background: var(--gradient-hero);
+  display: none; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 2rem;
+}
+#auth-page.active { display: flex; }
+
+.auth-container {
+  width: 100%; max-width: 460px;
+  position: relative; z-index: 1;
+}
+
+.auth-logo {
+  text-align: center; margin-bottom: 2.5rem;
+}
+.auth-logo .logo-icon {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--emerald), var(--teal));
+  border-radius: 18px; display: inline-flex;
+  align-items: center; justify-content: center;
+  font-size: 1.8rem; margin-bottom: 1rem;
+  box-shadow: 0 8px 32px rgba(13,155,107,0.4);
+}
+.auth-logo h1 {
+  font-family: var(--font-display);
+  font-size: 2.2rem; font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, var(--emerald-light) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.auth-logo p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.3rem; }
+
+.auth-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 24px; padding: 2.5rem;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), var(--shadow-glow);
+}
+
+.auth-tabs {
+  display: flex; background: rgba(255,255,255,0.05);
+  border-radius: 12px; padding: 4px; margin-bottom: 2rem;
+}
+.auth-tab {
+  flex: 1; padding: 0.6rem 1rem; border: none; background: transparent;
+  color: var(--text-muted); font-family: var(--font-body); font-weight: 500;
+  border-radius: 9px; cursor: pointer; transition: all 0.3s ease; font-size: 0.95rem;
+}
+.auth-tab.active {
+  background: var(--emerald); color: white;
+  box-shadow: 0 4px 16px rgba(13,155,107,0.4);
+}
+
+.form-group { margin-bottom: 1.2rem; }
+.form-label {
+  display: block; font-size: 0.85rem; font-weight: 500;
+  color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.form-input {
+  width: 100%; padding: 0.85rem 1.1rem;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px; color: white; font-family: var(--font-body); font-size: 0.95rem;
+  transition: all 0.3s ease; outline: none;
+}
+.form-input:focus {
+  border-color: var(--emerald); background: rgba(13,155,107,0.08);
+  box-shadow: 0 0 0 3px rgba(13,155,107,0.15);
+}
+.form-input::placeholder { color: rgba(255,255,255,0.25); }
+
+.input-icon-wrap { position: relative; }
+.input-icon-wrap .form-input { padding-left: 2.8rem; }
+.input-icon-wrap i {
+  position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 0.9rem;
+}
+
+.btn-primary-custom {
+  width: 100%; padding: 0.9rem; border: none; border-radius: 12px;
+  background: linear-gradient(135deg, var(--emerald) 0%, var(--teal) 100%);
+  color: white; font-family: var(--font-body); font-weight: 600; font-size: 1rem;
+  cursor: pointer; transition: all 0.3s ease; letter-spacing: 0.3px;
+  box-shadow: 0 4px 20px rgba(13,155,107,0.4);
+}
+.btn-primary-custom:hover {
+  transform: translateY(-2px); box-shadow: 0 8px 30px rgba(13,155,107,0.5);
+}
+.btn-primary-custom:active { transform: translateY(0); }
+
+.auth-error {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 10px; padding: 0.8rem 1rem; color: #fca5a5;
+  font-size: 0.88rem; margin-bottom: 1rem; display: none;
+}
+.auth-success {
+  background: rgba(13,155,107,0.1); border: 1px solid rgba(13,155,107,0.3);
+  border-radius: 10px; padding: 0.8rem 1rem; color: var(--emerald-light);
+  font-size: 0.88rem; margin-bottom: 1rem; display: none;
+}
+
+/* ─── NAVBAR ─── */
+.navbar-custom {
+  background: rgba(10,22,40,0.85); backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  padding: 1rem 0; position: sticky; top: 0; z-index: 100;
+}
+.navbar-brand-custom {
+  display: flex; align-items: center; gap: 0.75rem; text-decoration: none;
+}
+.brand-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--emerald), var(--teal));
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+}
+.brand-name {
+  font-family: var(--font-display); font-size: 1.5rem; font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, var(--emerald-light) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.nav-user {
+  display: flex; align-items: center; gap: 1rem;
+}
+.nav-user-info {
+  text-align: right;
+}
+.nav-user-info .user-name { font-size: 0.88rem; font-weight: 600; color: white; }
+.nav-user-info .user-email { font-size: 0.75rem; color: var(--text-muted); }
+.btn-logout {
+  padding: 0.45rem 1rem; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 8px;
+  color: var(--text-muted); font-size: 0.85rem; cursor: pointer;
+  transition: all 0.2s ease; font-family: var(--font-body);
+}
+.btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #fca5a5; }
+
+/* ─── DASHBOARD PAGE ─── */
+#dashboard-page { background: var(--navy); }
+
+.dashboard-hero {
+  padding: 4rem 0 3rem;
+  position: relative; z-index: 1;
+  text-align: center;
+}
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(13,155,107,0.12); border: 1px solid rgba(13,155,107,0.25);
+  border-radius: 100px; padding: 0.4rem 1rem; font-size: 0.8rem; color: var(--emerald-light);
+  font-weight: 500; margin-bottom: 1.5rem; letter-spacing: 0.5px;
+}
+.hero-tag i { font-size: 0.7rem; animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+.hero-title {
+  font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 900; line-height: 1.1; margin-bottom: 1rem;
+}
+.hero-title span {
+  background: linear-gradient(135deg, var(--emerald-light) 0%, #40e0d0 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-subtitle {
+  color: var(--text-muted); font-size: 1.1rem; max-width: 560px;
+  margin: 0 auto 2.5rem; line-height: 1.7;
+}
+
+/* Stats strip */
+.stats-strip {
+  display: flex; justify-content: center; gap: 3rem; margin-bottom: 3rem;
+  flex-wrap: wrap;
+}
+.stat-item { text-align: center; }
+.stat-number {
+  font-family: var(--font-display); font-size: 1.8rem; font-weight: 900;
+  color: var(--emerald-light);
+}
+.stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+/* Symptom Input */
+.symptom-card {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 24px; padding: 2.5rem; max-width: 720px; margin: 0 auto;
+  backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  position: relative; overflow: hidden;
+}
+.symptom-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--emerald), transparent);
+}
+.symptom-card h3 {
+  font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.5rem;
+}
+.symptom-card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+.symptom-textarea {
+  width: 100%; padding: 1.1rem 1.3rem; min-height: 120px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px; color: white; font-family: var(--font-body); font-size: 0.95rem;
+  resize: vertical; transition: all 0.3s ease; outline: none;
+  line-height: 1.6;
+}
+.symptom-textarea:focus {
+  border-color: var(--emerald); background: rgba(13,155,107,0.06);
+  box-shadow: 0 0 0 3px rgba(13,155,107,0.12);
+}
+.symptom-textarea::placeholder { color: rgba(255,255,255,0.2); }
+
+.quick-symptoms {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0;
+}
+.quick-chip {
+  padding: 0.35rem 0.85rem; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 100px;
+  font-size: 0.8rem; color: var(--text-muted); cursor: pointer;
+  transition: all 0.2s ease;
+}
+.quick-chip:hover {
+  background: rgba(13,155,107,0.12); border-color: rgba(13,155,107,0.3);
+  color: var(--emerald-light);
+}
+
+.btn-analyze {
+  width: 100%; padding: 1rem; border: none; border-radius: 14px;
+  background: linear-gradient(135deg, var(--emerald) 0%, var(--teal) 100%);
+  color: white; font-family: var(--font-body); font-weight: 600; font-size: 1rem;
+  cursor: pointer; transition: all 0.3s ease; margin-top: 1rem;
+  box-shadow: 0 6px 24px rgba(13,155,107,0.4); position: relative; overflow: hidden;
+}
+.btn-analyze::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(13,155,107,0.5); }
+.btn-analyze:hover::after { opacity: 1; }
+.btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* Loading */
+.loading-overlay {
+  display: none; flex-direction: column; align-items: center;
+  justify-content: center; padding: 2rem; gap: 1rem;
+}
+.loading-overlay.active { display: flex; }
+.loading-spinner {
+  width: 50px; height: 50px;
+  border: 3px solid rgba(13,155,107,0.2);
+  border-top-color: var(--emerald);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: var(--text-muted); font-size: 0.9rem; }
+.loading-dots span {
+  display: inline-block; animation: blink 1.4s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0;} 40%{opacity:1;} }
+
+/* Emergency Banner */
+.emergency-banner {
+  background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(220,38,38,0.08));
+  border: 1px solid rgba(239,68,68,0.4); border-radius: 14px;
+  padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; display: none;
+  animation: emergencyPulse 2s ease-in-out infinite;
+}
+.emergency-banner.show { display: flex; align-items: flex-start; gap: 1rem; }
+@keyframes emergencyPulse {
+  0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.3);}
+  50%{box-shadow:0 0 0 8px rgba(239,68,68,0);}
+}
+.emergency-banner i { color: #ef4444; font-size: 1.3rem; margin-top: 0.1rem; flex-shrink: 0; }
+.emergency-banner strong { color: #fca5a5; font-size: 0.95rem; display: block; margin-bottom: 0.3rem; }
+.emergency-banner p { color: rgba(252,165,165,0.8); font-size: 0.85rem; margin: 0; }
+
+/* AI Result */
+.ai-result {
+  max-width: 720px; margin: 2rem auto 0; display: none;
+}
+.ai-result.show { display: block; animation: slideUp 0.5s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+.result-card {
+  background: linear-gradient(135deg, rgba(13,155,107,0.08), rgba(15,118,110,0.05));
+  border: 1px solid rgba(13,155,107,0.25); border-radius: 18px; padding: 1.8rem;
+  text-align: center; margin-bottom: 1.5rem; position: relative; overflow: hidden;
+}
+.result-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(13,155,107,0.1), transparent 70%);
+}
+.result-icon {
+  width: 70px; height: 70px; border-radius: 20px; margin: 0 auto 1rem;
+  display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+  background: linear-gradient(135deg, var(--emerald), var(--teal));
+  box-shadow: 0 8px 30px rgba(13,155,107,0.4);
+}
+.result-specialist {
+  font-family: var(--font-display); font-size: 1.8rem; font-weight: 900;
+  color: var(--emerald-light); margin-bottom: 0.5rem;
+}
+.result-description { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+.result-confidence {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(13,155,107,0.1); border: 1px solid rgba(13,155,107,0.2);
+  border-radius: 100px; padding: 0.3rem 0.9rem; font-size: 0.8rem;
+  color: var(--emerald-light); margin-top: 0.8rem;
+}
+
+/* ─── DOCTORS PAGE ─── */
+#doctors-page { background: var(--navy); }
+
+.doctors-header {
+  padding: 3rem 0 2rem; position: relative; z-index: 1;
+}
+.back-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  color: var(--text-muted); font-size: 0.9rem; cursor: pointer;
+  transition: color 0.2s; text-decoration: none; background: none; border: none;
+  padding: 0; margin-bottom: 1.5rem;
+}
+.back-btn:hover { color: var(--emerald-light); }
+.back-btn i { font-size: 0.8rem; }
+
+.specialist-badge {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  background: linear-gradient(135deg, rgba(13,155,107,0.15), rgba(15,118,110,0.1));
+  border: 1px solid rgba(13,155,107,0.3); border-radius: 100px;
+  padding: 0.5rem 1.2rem; font-size: 0.85rem; color: var(--emerald-light);
+  margin-bottom: 1rem;
+}
+.page-heading {
+  font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900;
+}
+.page-heading span {
+  background: linear-gradient(135deg, var(--emerald-light), #40e0d0);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; align-items: center;
+}
+.filter-input {
+  flex: 1; min-width: 200px; padding: 0.7rem 1rem;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; color: white; font-family: var(--font-body); font-size: 0.9rem;
+  outline: none; transition: all 0.2s;
+}
+.filter-input:focus { border-color: var(--emerald); }
+.filter-input::placeholder { color: rgba(255,255,255,0.25); }
+.filter-select {
+  padding: 0.7rem 1rem; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+  color: white; font-family: var(--font-body); font-size: 0.9rem;
+  outline: none; cursor: pointer;
+}
+.filter-select option { background: var(--navy-mid); }
+
+/* Doctor Cards Grid */
+.doctors-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem; padding-bottom: 4rem;
+}
+
+.doctor-card {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 20px; padding: 1.6rem; transition: all 0.3s ease;
+  position: relative; overflow: hidden; cursor: default;
+}
+.doctor-card:hover {
+  transform: translateY(-4px); border-color: rgba(13,155,107,0.25);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(13,155,107,0.1);
+  background: rgba(255,255,255,0.05);
+}
+.doctor-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--emerald), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.doctor-card:hover::before { opacity: 1; }
+
+.card-top { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.2rem; }
+.doctor-avatar {
+  width: 54px; height: 54px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+  font-weight: 700; color: white; font-family: var(--font-display);
+}
+.doctor-info { flex: 1; }
+.doctor-name { font-weight: 700; font-size: 1rem; margin-bottom: 0.2rem; }
+.doctor-spec {
+  font-size: 0.8rem; color: var(--emerald-light); font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.availability-badge {
+  padding: 0.25rem 0.75rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+}
+.availability-badge.available {
+  background: rgba(13,155,107,0.15); color: var(--emerald-light);
+  border: 1px solid rgba(13,155,107,0.25);
+}
+.availability-badge.busy {
+  background: rgba(239,68,68,0.1); color: #fca5a5;
+  border: 1px solid rgba(239,68,68,0.2);
+}
+.availability-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+.availability-badge.available .dot { animation: pulse 2s infinite; }
+
+.card-meta { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.2rem; }
+.meta-row {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-size: 0.83rem; color: var(--text-muted);
+}
+.meta-row i { width: 14px; color: var(--emerald); flex-shrink: 0; }
+
+.card-rating {
+  display: flex; align-items: center; gap: 0.4rem; margin-bottom: 1.2rem;
+}
+.stars { color: var(--gold); font-size: 0.75rem; letter-spacing: 1px; }
+.rating-count { font-size: 0.78rem; color: var(--text-muted); }
+
+.card-actions { display: flex; gap: 0.75rem; }
+.btn-call {
+  flex: 1; padding: 0.65rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  text-decoration: none; transition: all 0.2s ease;
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25);
+  color: #93c5fd;
+}
+.btn-call:hover { background: rgba(59,130,246,0.2); color: #bfdbfe; }
+.btn-whatsapp {
+  flex: 1; padding: 0.65rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  text-decoration: none; transition: all 0.2s ease;
+  background: rgba(37,211,102,0.1); border: 1px solid rgba(37,211,102,0.25);
+  color: #86efac;
+}
+.btn-whatsapp:hover { background: rgba(37,211,102,0.2); color: #bbf7d0; }
+
+.btn-book {
+  width: 100%; padding: 0.65rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  background: linear-gradient(135deg, var(--emerald), var(--teal));
+  border: none; color: white; cursor: pointer; transition: all 0.2s ease;
+  margin-top: 0.75rem;
+}
+.btn-book:hover { opacity: 0.9; transform: translateY(-1px); }
+
+/* No doctors found */
+.no-doctors {
+  text-align: center; padding: 4rem 2rem; display: none;
+}
+.no-doctors.show { display: block; }
+.no-doctors i { font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem; }
+.no-doctors h4 { font-family: var(--font-display); margin-bottom: 0.5rem; }
+.no-doctors p { color: var(--text-muted); font-size: 0.9rem; }
+
+/* Specialization filter pills */
+.spec-filters {
+  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+}
+.spec-pill {
+  padding: 0.4rem 1rem; border-radius: 100px; font-size: 0.82rem; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04);
+  color: var(--text-muted); transition: all 0.2s ease;
+}
+.spec-pill.active, .spec-pill:hover {
+  background: rgba(13,155,107,0.12); border-color: rgba(13,155,107,0.3);
+  color: var(--emerald-light);
+}
+
+/* Toast */
+.toast-container {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 9999;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.toast {
+  padding: 0.8rem 1.2rem; border-radius: 12px; font-size: 0.88rem;
+  display: flex; align-items: center; gap: 0.6rem; min-width: 250px;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.toast.success { background: rgba(13,155,107,0.9); color: white; }
+.toast.error { background: rgba(239,68,68,0.9); color: white; }
+.toast.info { background: rgba(59,130,246,0.9); color: white; }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+@keyframes toastOut { from{opacity:1;} to{opacity:0;transform:translateX(20px);} }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .stats-strip { gap: 1.5rem; }
+  .symptom-card { padding: 1.5rem; }
+  .auth-card { padding: 1.8rem; }
+  .doctors-grid { grid-template-columns: 1fr; }
+  .hero-title { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background Orbs -->
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ════════════════ AUTH PAGE ════════════════ -->
+<div id="auth-page" class="page active">
+  <div class="auth-container">
+    <div class="auth-logo">
+      <div class="logo-icon">🏥</div>
+      <h1>MediFind</h1>
+      <p>Your intelligent doctor discovery platform</p>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form">
+        <div id="login-error" class="auth-error"></div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="login-email" class="form-input" placeholder="you@example.com"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="login-password" class="form-input" placeholder="••••••••"/>
+          </div>
+        </div>
+        <button class="btn-primary-custom" onclick="handleLogin()">
+          <i class="fas fa-arrow-right me-2"></i> Sign In
+        </button>
+        <p style="text-align:center;margin-top:1rem;font-size:0.82rem;color:var(--text-muted);">
+          Demo: <strong style="color:var(--emerald-light)">demo@medifind.com</strong> / <strong style="color:var(--emerald-light)">password123</strong>
+        </p>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="signup-form" style="display:none;">
+        <div id="signup-error" class="auth-error"></div>
+        <div id="signup-success" class="auth-success"></div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-user"></i>
+            <input type="text" id="signup-name" class="form-input" placeholder="Dr. John Doe"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="signup-email" class="form-input" placeholder="you@example.com"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="signup-password" class="form-input" placeholder="Min. 6 characters"/>
+          </div>
+        </div>
+        <button class="btn-primary-custom" onclick="handleSignup()">
+          <i class="fas fa-user-plus me-2"></i> Create Account
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ DASHBOARD PAGE ════════════════ -->
+<div id="dashboard-page" class="page">
+  <!-- Navbar -->
+  <nav class="navbar-custom">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center">
+        <a class="navbar-brand-custom">
+          <div class="brand-icon">🏥</div>
+          <span class="brand-name">MediFind</span>
+        </a>
+        <div class="nav-user">
+          <div class="nav-user-info">
+            <div class="user-name" id="nav-username">Welcome</div>
+            <div class="user-email" id="nav-email"></div>
+          </div>
+          <button class="btn-logout" onclick="handleLogout()">
+            <i class="fas fa-sign-out-alt me-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <!-- Hero -->
+    <div class="dashboard-hero">
+      <div class="hero-tag">
+        <i class="fas fa-circle" style="color:var(--emerald-light);"></i>
+        AI-Powered Medical Assistant
+      </div>
+      <h1 class="hero-title">
+        Find the Right Doctor<br/>
+        <span>for Your Symptoms</span>
+      </h1>
+      <p class="hero-subtitle">
+        Describe your health concerns in plain language. Our AI will analyze your symptoms and recommend the most suitable specialist from our network of verified doctors.
+      </p>
+
+      <!-- Stats -->
+      <div class="stats-strip">
+        <div class="stat-item">
+          <div class="stat-number">50+</div>
+          <div class="stat-label">Doctors</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">10</div>
+          <div class="stat-label">Specialties</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">24/7</div>
+          <div class="stat-label">Available</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">98%</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+      </div>
+
+      <!-- Symptom Input Card -->
+      <div class="symptom-card">
+        <!-- Emergency Banner -->
+        <div class="emergency-banner" id="emergencyBanner">
+          <i class="fas fa-exclamation-triangle"></i>
+          <div>
+            <strong>⚠️ Emergency Detected — Call 108 / 112 Immediately</strong>
+            <p>Your symptoms may indicate a medical emergency. Please call emergency services or go to the nearest hospital right away.</p>
+          </div>
+        </div>
+
+        <h3>🩺 Describe Your Symptoms</h3>
+        <p>Be as detailed as possible — mention location, severity, duration, and any other relevant details.</p>
+
+        <textarea 
+          class="symptom-textarea" 
+          id="symptomInput" 
+          placeholder="e.g., I've been having severe headaches on the left side of my head for 3 days, along with sensitivity to light and nausea..."
+        ></textarea>
+
+        <!-- Quick Symptom Chips -->
+        <div class="quick-symptoms">
+          <span class="quick-chip" onclick="addSymptom('headache')">🤕 Headache</span>
+          <span class="quick-chip" onclick="addSymptom('fever and cold')">🤒 Fever</span>
+          <span class="quick-chip" onclick="addSymptom('skin rash')">🔴 Skin Rash</span>
+          <span class="quick-chip" onclick="addSymptom('tooth pain')">🦷 Tooth Pain</span>
+          <span class="quick-chip" onclick="addSymptom('chest pain')">💓 Chest Pain</span>
+          <span class="quick-chip" onclick="addSymptom('anxiety and stress')">🧠 Anxiety</span>
+          <span class="quick-chip" onclick="addSymptom('back pain and joint')">🦴 Joint Pain</span>
+          <span class="quick-chip" onclick="addSymptom('blurry vision eye')">👁️ Eye Issues</span>
+        </div>
+
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyzeSymptoms()">
+          <i class="fas fa-brain me-2"></i> Analyze Symptoms with AI
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading-overlay" id="loadingOverlay" style="max-width:720px;margin:0 auto;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">
+          Analyzing your symptoms<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Powered by MediFind AI Engine</div>
+      </div>
+
+      <!-- AI Result -->
+      <div class="ai-result" id="aiResult">
+        <div class="result-card">
+          <div class="result-icon" id="resultIcon">🩺</div>
+          <div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.3rem;">Based on your symptoms, we recommend</div>
+          <div class="result-specialist" id="resultSpecialist">General Physician</div>
+          <p class="result-description" id="resultDescription">Loading...</p>
+          <span class="result-confidence">
+            <i class="fas fa-check-circle"></i>
+            <span id="resultConfidence">High confidence match</span>
+          </span>
+        </div>
+        <button class="btn-analyze" onclick="showDoctors()">
+          <i class="fas fa-user-md me-2"></i> View Available Doctors
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ DOCTORS PAGE ════════════════ -->
+<div id="doctors-page" class="page">
+  <!-- Navbar -->
+  <nav class="navbar-custom">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center">
+        <a class="navbar-brand-custom">
+          <div class="brand-icon">🏥</div>
+          <span class="brand-name">MediFind</span>
+        </a>
+        <div class="nav-user">
+          <div class="nav-user-info">
+            <div class="user-name" id="nav-username2">Welcome</div>
+            <div class="user-email" id="nav-email2"></div>
+          </div>
+          <button class="btn-logout" onclick="handleLogout()">
+            <i class="fas fa-sign-out-alt me-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="doctors-header">
+      <button class="back-btn" onclick="showPage('dashboard')">
+        <i class="fas fa-arrow-left"></i> Back to Search
+      </button>
+
+      <div class="specialist-badge" id="specialistBadge">
+        <span id="specialistIcon">🩺</span>
+        <span id="specialistBadgeText">All Doctors</span>
+      </div>
+      <h1 class="page-heading">
+        Available <span id="specialistTitle">Doctors</span>
+      </h1>
+      <p style="color:var(--text-muted);margin-top:0.5rem;font-size:0.95rem;" id="doctorsSubtitle">
+        Browse and connect with specialists in our network
+      </p>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="searchFilter" placeholder="🔍  Search by name or location..." oninput="filterDoctors()"/>
+      <select class="filter-select" id="availFilter" onchange="filterDoctors()">
+        <option value="all">All Availability</option>
+        <option value="available">Available</option>
+        <option value="busy">Busy</option>
+      </select>
+    </div>
+
+    <!-- Spec Pills -->
+    <div class="spec-filters" id="specFilters"></div>
+
+    <!-- Doctors Grid -->
+    <div class="doctors-grid" id="doctorsGrid"></div>
+    <div class="no-doctors" id="noDoctors">
+      <i class="fas fa-user-md"></i>
+      <h4>No Doctors Found</h4>
+      <p>Try adjusting your filters or search terms.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATABASE SIMULATION (Replaces MongoDB/MySQL)
+// ═══════════════════════════════════════════════════
+
+const DB = {
+  users: [
+    { id: 1, name: "Demo User", email: "demo@medifind.com", password: "password123" }
+  ],
+  doctors: [
+    // General Physician
+    { id: 1, name: "Dr. Priya Sharma", spec: "General Physician", phone: "+91-9876543210", whatsapp: "919876543210", availability: "available", location: "Hyderabad, Telangana", experience: "12 years", rating: 4.9, reviews: 284, fee: "₹500", avatar: "#10b981", initials: "PS", icon: "🩺" },
+    { id: 2, name: "Dr. Rahul Mehta", spec: "General Physician", phone: "+91-9876543211", whatsapp: "919876543211", availability: "busy", location: "Warangal, Telangana", experience: "8 years", rating: 4.7, reviews: 156, fee: "₹400", avatar: "#0891b2", initials: "RM", icon: "🩺" },
+    { id: 3, name: "Dr. Anjali Patel", spec: "General Physician", phone: "+91-9876543212", whatsapp: "919876543212", availability: "available", location: "Secunderabad, Telangana", experience: "15 years", rating: 4.8, reviews: 312, fee: "₹600", avatar: "#7c3aed", initials: "AP", icon: "🩺" },
+
+    // Dermatologist
+    { id: 4, name: "Dr. Kavya Reddy", spec: "Dermatologist", phone: "+91-9876543213", whatsapp: "919876543213", availability: "available", location: "Hyderabad, Telangana", experience: "10 years", rating: 4.9, reviews: 421, fee: "₹800", avatar: "#db2777", initials: "KR", icon: "🔬" },
+    { id: 5, name: "Dr. Vikram Singh", spec: "Dermatologist", phone: "+91-9876543214", whatsapp: "919876543214", availability: "available", location: "Warangal, Telangana", experience: "7 years", rating: 4.6, reviews: 198, fee: "₹700", avatar: "#ea580c", initials: "VS", icon: "🔬" },
+    { id: 6, name: "Dr. Sneha Kulkarni", spec: "Dermatologist", phone: "+91-9876543215", whatsapp: "919876543215", availability: "busy", location: "Nizamabad, Telangana", experience: "14 years", rating: 4.8, reviews: 267, fee: "₹900", avatar: "#0d9488", initials: "SK", icon: "🔬" },
+
+    // Dentist
+    { id: 7, name: "Dr. Arjun Nair", spec: "Dentist", phone: "+91-9876543216", whatsapp: "919876543216", availability: "available", location: "Hyderabad, Telangana", experience: "9 years", rating: 4.8, reviews: 356, fee: "₹600", avatar: "#2563eb", initials: "AN", icon: "🦷" },
+    { id: 8, name: "Dr. Meera Iyer", spec: "Dentist", phone: "+91-9876543217", whatsapp: "919876543217", availability: "available", location: "Warangal, Telangana", experience: "11 years", rating: 4.7, reviews: 189, fee: "₹550", avatar: "#9333ea", initials: "MI", icon: "🦷" },
+    { id: 9, name: "Dr. Suresh Babu", spec: "Dentist", phone: "+91-9876543218", whatsapp: "919876543218", availability: "busy", location: "Karimnagar, Telangana", experience: "6 years", rating: 4.5, reviews: 124, fee: "₹500", avatar: "#16a34a", initials: "SB", icon: "🦷" },
+
+    // Psychiatrist
+    { id: 10, name: "Dr. Nisha Agarwal", spec: "Psychiatrist", phone: "+91-9876543219", whatsapp: "919876543219", availability: "available", location: "Hyderabad, Telangana", experience: "16 years", rating: 4.9, reviews: 512, fee: "₹1200", avatar: "#7c3aed", initials: "NA", icon: "🧠" },
+    { id: 11, name: "Dr. Kiran Raj", spec: "Psychiatrist", phone: "+91-9876543220", whatsapp: "919876543220", availability: "available", location: "Secunderabad, Telangana", experience: "12 years", rating: 4.8, reviews: 298, fee: "₹1000", avatar: "#be185d", initials: "KR", icon: "🧠" },
+    { id: 12, name: "Dr. Deepa Krishnan", spec: "Psychiatrist", phone: "+91-9876543221", whatsapp: "919876543221", availability: "busy", location: "Warangal, Telangana", experience: "8 years", rating: 4.6, reviews: 167, fee: "₹900", avatar: "#065f46", initials: "DK", icon: "🧠" },
+
+    // Orthopedic
+    { id: 13, name: "Dr. Ramesh Gupta", spec: "Orthopedic", phone: "+91-9876543222", whatsapp: "919876543222", availability: "available", location: "Hyderabad, Telangana", experience: "20 years", rating: 4.9, reviews: 634, fee: "₹1000", avatar: "#92400e", initials: "RG", icon: "🦴" },
+    { id: 14, name: "Dr. Shalini Verma", spec: "Orthopedic", phone: "+91-9876543223", whatsapp: "919876543223", availability: "busy", location: "Warangal, Telangana", experience: "13 years", rating: 4.7, reviews: 289, fee: "₹900", avatar: "#1e40af", initials: "SV", icon: "🦴" },
+    { id: 15, name: "Dr. Mohan Das", spec: "Orthopedic", phone: "+91-9876543224", whatsapp: "919876543224", availability: "available", location: "Nizamabad, Telangana", experience: "17 years", rating: 4.8, reviews: 401, fee: "₹950", avatar: "#166534", initials: "MD", icon: "🦴" },
+
+    // Cardiologist
+    { id: 16, name: "Dr. Sunita Rao", spec: "Cardiologist", phone: "+91-9876543225", whatsapp: "919876543225", availability: "available", location: "Hyderabad, Telangana", experience: "22 years", rating: 5.0, reviews: 789, fee: "₹1500", avatar: "#991b1b", initials: "SR", icon: "❤️" },
+    { id: 17, name: "Dr. Prakash Joshi", spec: "Cardiologist", phone: "+91-9876543226", whatsapp: "919876543226", availability: "busy", location: "Secunderabad, Telangana", experience: "18 years", rating: 4.8, reviews: 456, fee: "₹1400", avatar: "#7f1d1d", initials: "PJ", icon: "❤️" },
+    { id: 18, name: "Dr. Lalitha Menon", spec: "Cardiologist", phone: "+91-9876543227", whatsapp: "919876543227", availability: "available", location: "Warangal, Telangana", experience: 14, rating: 4.9, reviews: 321, fee: "₹1300", avatar: "#dc2626", initials: "LM", icon: "❤️" },
+
+    // Neurologist
+    { id: 19, name: "Dr. Aditya Kumar", spec: "Neurologist", phone: "+91-9876543228", whatsapp: "919876543228", availability: "available", location: "Hyderabad, Telangana", experience: "19 years", rating: 4.9, reviews: 567, fee: "₹1400", avatar: "#5b21b6", initials: "AK", icon: "🧬" },
+    { id: 20, name: "Dr. Padma Subramaniam", spec: "Neurologist", phone: "+91-9876543229", whatsapp: "919876543229", availability: "available", location: "Warangal, Telangana", experience: "15 years", rating: 4.8, reviews: 334, fee: "₹1300", avatar: "#4c1d95", initials: "PS", icon: "🧬" },
+
+    // Ophthalmologist
+    { id: 21, name: "Dr. Vinod Sharma", spec: "Ophthalmologist", phone: "+91-9876543230", whatsapp: "919876543230", availability: "available", location: "Hyderabad, Telangana", experience: "13 years", rating: 4.8, reviews: 412, fee: "₹800", avatar: "#0e7490", initials: "VS", icon: "👁️" },
+    { id: 22, name: "Dr. Rekha Pillai", spec: "Ophthalmologist", phone: "+91-9876543231", whatsapp: "919876543231", availability: "busy", location: "Karimnagar, Telangana", experience: "10 years", rating: 4.7, reviews: 234, fee: "₹750", avatar: "#0369a1", initials: "RP", icon: "👁️" },
+
+    // ENT Specialist
+    { id: 23, name: "Dr. Ganesh Murthy", spec: "ENT Specialist", phone: "+91-9876543232", whatsapp: "919876543232", availability: "available", location: "Hyderabad, Telangana", experience: "11 years", rating: 4.7, reviews: 298, fee: "₹700", avatar: "#065f46", initials: "GM", icon: "👂" },
+    { id: 24, name: "Dr. Swathi Nambiar", spec: "ENT Specialist", phone: "+91-9876543233", whatsapp: "919876543233", availability: "available", location: "Warangal, Telangana", experience: "8 years", rating: 4.6, reviews: 167, fee: "₹650", avatar: "#134e4a", initials: "SN", icon: "👂" },
+
+    // Gynecologist
+    { id: 25, name: "Dr. Pooja Malhotra", spec: "Gynecologist", phone: "+91-9876543234", whatsapp: "919876543234", availability: "available", location: "Hyderabad, Telangana", experience: "17 years", rating: 4.9, reviews: 623, fee: "₹1100", avatar: "#9d174d", initials: "PM", icon: "🌸" },
+    { id: 26, name: "Dr. Radha Krishnaswamy", spec: "Gynecologist", phone: "+91-9876543235", whatsapp: "919876543235", availability: "busy", location: "Secunderabad, Telangana", experience: "12 years", rating: 4.8, reviews: 389, fee: "₹1000", avatar: "#831843", initials: "RK", icon: "🌸" },
+  ]
+};
+
+// ═══════════════════════════════════════════════════
+// AI CLASSIFICATION ENGINE
+// ═══════════════════════════════════════════════════
+
+const AI_RULES = [
+  {
+    specialist: "Cardiologist",
+    icon: "❤️",
+    keywords: ["chest pain", "heart", "palpitation", "shortness of breath", "breathless", "cardiac", "pressure in chest", "left arm pain", "irregular heartbeat", "hypertension", "blood pressure", "tightness chest"],
+    description: "Your symptoms suggest a potential cardiac condition. A Cardiologist specializes in diagnosing and treating heart and cardiovascular diseases.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Neurologist",
+    icon: "🧬",
+    keywords: ["headache", "migraine", "seizure", "dizziness", "vertigo", "numbness", "tingling", "memory loss", "confusion", "tremor", "stroke", "blurred vision", "severe head", "paralysis", "fainting"],
+    description: "Your symptoms indicate a possible neurological condition. A Neurologist specializes in disorders of the nervous system, brain, and spinal cord.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Dermatologist",
+    icon: "🔬",
+    keywords: ["skin", "rash", "acne", "eczema", "psoriasis", "itching", "itchy", "hives", "blisters", "spots", "pimple", "dry skin", "hair loss", "nail", "sunburn", "allergic reaction on skin", "scaling"],
+    description: "Your symptoms point to a skin condition. A Dermatologist specializes in diagnosing and treating diseases of the skin, hair, and nails.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Dentist",
+    icon: "🦷",
+    keywords: ["tooth", "teeth", "dental", "gum", "jaw", "oral", "cavity", "toothache", "bleeding gums", "mouth pain", "wisdom tooth", "braces", "sensitivity teeth", "bad breath", "swollen gum"],
+    description: "Your symptoms suggest a dental issue. A Dentist can diagnose and treat problems related to your teeth, gums, and oral health.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Psychiatrist",
+    icon: "🧠",
+    keywords: ["anxiety", "depression", "stress", "mental", "sad", "hopeless", "panic", "insomnia", "sleep", "mood", "bipolar", "ocd", "phobia", "trauma", "ptsd", "hallucination", "psychosis", "suicidal", "schizophrenia", "anger issues"],
+    description: "Your symptoms suggest a mental health concern. A Psychiatrist specializes in diagnosing and treating mental, emotional, and behavioral disorders.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Orthopedic",
+    icon: "🦴",
+    keywords: ["bone", "joint", "back pain", "knee", "shoulder", "fracture", "arthritis", "spine", "hip", "ankle", "wrist", "muscle pain", "stiffness", "swollen joint", "sports injury", "ligament", "tendon", "neck pain"],
+    description: "Your symptoms suggest a musculoskeletal condition. An Orthopedic specialist treats diseases and injuries of the bones, joints, ligaments, and muscles.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Ophthalmologist",
+    icon: "👁️",
+    keywords: ["eye", "vision", "blurry", "sight", "glasses", "contact lens", "eye pain", "red eye", "watery eyes", "double vision", "blind", "cataract", "glaucoma", "retina", "cornea", "eye infection"],
+    description: "Your symptoms are related to eye health. An Ophthalmologist specializes in diagnosing and treating eye diseases, vision problems, and related conditions.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "ENT Specialist",
+    icon: "👂",
+    keywords: ["ear", "nose", "throat", "hearing", "sore throat", "tonsil", "sinusitis", "nasal", "congestion", "runny nose", "sneezing", "hoarse voice", "loss of smell", "earache", "ringing ear", "tinnitus", "deviated septum"],
+    description: "Your symptoms relate to ear, nose, or throat issues. An ENT Specialist (Otolaryngologist) diagnoses and treats conditions affecting these areas.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "Gynecologist",
+    icon: "🌸",
+    keywords: ["period", "menstrual", "pregnancy", "female", "vaginal", "ovary", "uterus", "pcos", "hormonal", "fertility", "breast pain", "menopause", "discharge", "cramps women", "reproductive"],
+    description: "Your symptoms suggest a gynecological concern. A Gynecologist specializes in women's reproductive health and related conditions.",
+    confidence: "High confidence match",
+    urgency: "normal"
+  },
+  {
+    specialist: "General Physician",
+    icon: "🩺",
+    keywords: ["fever", "cold", "cough", "flu", "body ache", "fatigue", "weakness", "nausea", "vomiting", "diarrhea", "stomach", "abdominal", "general", "tiredness", "loss of appetite", "weight loss"],
+    description: "Based on your symptoms, a General Physician is the best first point of contact. They can diagnose and treat a wide range of common illnesses.",
+    confidence: "Moderate confidence match",
+    urgency: "normal"
+  }
+];
+
+const EMERGENCY_KEYWORDS = ["severe", "bleeding", "unconscious", "faint", "heart attack", "stroke", "can't breathe", "cannot breathe", "choking", "suicide", "overdose", "poisoning", "paralysis", "sudden", "crushing", "worst pain"];
+
+function classifySymptoms(text) {
+  const lower = text.toLowerCase();
+
+  // Check emergency
+  const isEmergency = EMERGENCY_KEYWORDS.some(kw => lower.includes(kw));
+
+  // Score each category
+  const scores = AI_RULES.map(rule => {
+    let score = 0;
+    rule.keywords.forEach(kw => {
+      if (lower.includes(kw)) score++;
+    });
+    return { ...rule, score };
+  });
+
+  scores.sort((a, b) => b.score - a.score);
+  const best = scores[0].score > 0 ? scores[0] : AI_RULES[AI_RULES.length - 1];
+
+  return { result: best, isEmergency, allScores: scores };
+}
+
+// ═══════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════
+
+let currentUser = null;
+let currentSpecialist = null;
+let filteredSpec = null;
+
+// Session restore
+try {
+  const saved = sessionStorage.getItem('mf_user');
+  if (saved) { currentUser = JSON.parse(saved); }
+} catch(e) {}
+
+// ═══════════════════════════════════════════════════
+// AUTH FUNCTIONS
+// ═══════════════════════════════════════════════════
+
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'signup' && i === 1));
+  });
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+}
+
+function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+
+  if (!email || !password) {
+    showAuthError(err, 'Please fill in all fields.'); return;
+  }
+
+  const user = DB.users.find(u => u.email === email && u.password === password);
+  if (!user) {
+    showAuthError(err, 'Invalid email or password. Try demo@medifind.com / password123'); return;
+  }
+
+  err.style.display = 'none';
+  currentUser = user;
+  sessionStorage.setItem('mf_user', JSON.stringify(user));
+  enterDashboard();
+}
+
+function handleSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  const err = document.getElementById('signup-error');
+  const suc = document.getElementById('signup-success');
+
+  if (!name || !email || !password) {
+    showAuthError(err, 'Please fill in all fields.'); return;
+  }
+  if (password.length < 6) {
+    showAuthError(err, 'Password must be at least 6 characters.'); return;
+  }
+  if (DB.users.find(u => u.email === email)) {
+    showAuthError(err, 'An account with this email already exists.'); return;
+  }
+
+  const newUser = { id: DB.users.length + 1, name, email, password };
+  DB.users.push(newUser);
+
+  err.style.display = 'none';
+  suc.textContent = '✅ Account created! You can now sign in.';
+  suc.style.display = 'block';
+  setTimeout(() => { suc.style.display = 'none'; switchTab('login'); }, 2000);
+}
+
+function showAuthError(el, msg) {
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+function handleLogout() {
+  currentUser = null;
+  sessionStorage.removeItem('mf_user');
+  showPage('auth');
+}
+
+function enterDashboard() {
+  document.getElementById('nav-username').textContent = currentUser.name;
+  document.getElementById('nav-email').textContent = currentUser.email;
+  document.getElementById('nav-username2').textContent = currentUser.name;
+  document.getElementById('nav-email2').textContent = currentUser.email;
+  showPage('dashboard');
+}
+
+// ═══════════════════════════════════════════════════
+// PAGE NAVIGATION
+// ═══════════════════════════════════════════════════
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(page + '-page').classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════
+// SYMPTOM ANALYSIS
+// ═══════════════════════════════════════════════════
+
+function addSymptom(text) {
+  const ta = document.getElementById('symptomInput');
+  ta.value = ta.value ? ta.value + ', ' + text : text;
+  ta.focus();
+}
+
+function analyzeSymptoms() {
+  const input = document.getElementById('symptomInput').value.trim();
+  if (!input) {
+    showToast('Please describe your symptoms first.', 'error'); return;
+  }
+
+  // Show loading
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('aiResult').classList.remove('show');
+  document.getElementById('emergencyBanner').classList.remove('show');
+  document.getElementById('loadingOverlay').classList.add('active');
+
+  setTimeout(() => {
+    const { result, isEmergency } = classifySymptoms(input);
+    currentSpecialist = result.specialist;
+
+    // Hide loading
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('analyzeBtn').disabled = false;
+
+    // Show emergency
+    if (isEmergency) {
+      document.getElementById('emergencyBanner').classList.add('show');
+    }
+
+    // Show result
+    document.getElementById('resultIcon').textContent = result.icon;
+    document.getElementById('resultSpecialist').textContent = result.specialist;
+    document.getElementById('resultDescription').textContent = result.description;
+    document.getElementById('resultConfidence').textContent = result.confidence;
+    document.getElementById('aiResult').classList.add('show');
+
+  }, 2200);
+}
+
+// ═══════════════════════════════════════════════════
+// DOCTORS DIRECTORY
+// ═══════════════════════════════════════════════════
+
+function showDoctors(spec) {
+  const target = spec || currentSpecialist || null;
+  filteredSpec = target;
+
+  // Update header
+  const icon = target ? (AI_RULES.find(r => r.specialist === target)?.icon || '🩺') : '🏥';
+  document.getElementById('specialistIcon').textContent = icon;
+  document.getElementById('specialistBadgeText').textContent = target || 'All Specialties';
+  document.getElementById('specialistTitle').textContent = target ? `${target}s` : 'Doctors';
+  document.getElementById('doctorsSubtitle').textContent = target
+    ? `Showing verified ${target}s available in your area`
+    : 'Browse all specialists in our network';
+
+  buildSpecPills(target);
+  renderDoctors(target);
+  showPage('doctors');
+}
+
+function buildSpecPills(activeSpec) {
+  const specs = [...new Set(DB.doctors.map(d => d.spec))].sort();
+  const container = document.getElementById('specFilters');
+  container.innerHTML = `<span class="spec-pill ${!activeSpec ? 'active' : ''}" onclick="filterBySpec(null)">All</span>`;
+  specs.forEach(s => {
+    const rule = AI_RULES.find(r => r.specialist === s);
+    container.innerHTML += `<span class="spec-pill ${activeSpec === s ? 'active' : ''}" onclick="filterBySpec('${s}')">${rule?.icon || ''} ${s}</span>`;
+  });
+}
+
+function filterBySpec(spec) {
+  filteredSpec = spec;
+  document.querySelectorAll('.spec-pill').forEach(p => {
+    p.classList.toggle('active', p.textContent.trim().includes(spec || 'All') && (spec === null ? p.textContent.trim() === 'All' : true));
+  });
+  // Re-set active more carefully
+  document.querySelectorAll('.spec-pill').forEach(p => {
+    if (spec === null) p.classList.toggle('active', p.textContent.trim() === 'All');
+    else p.classList.toggle('active', p.textContent.includes(spec));
+  });
+
+  renderDoctors(spec);
+  document.getElementById('specialistTitle').textContent = spec ? `${spec}s` : 'Doctors';
+}
+
+function filterDoctors() {
+  renderDoctors(filteredSpec);
+}
+
+function renderDoctors(spec) {
+  const search = document.getElementById('searchFilter').value.toLowerCase();
+  const avail = document.getElementById('availFilter').value;
+
+  let docs = DB.doctors.filter(d => {
+    if (spec && d.spec !== spec) return false;
+    if (avail !== 'all' && d.availability !== avail) return false;
+    if (search && !d.name.toLowerCase().includes(search) && !d.location.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const grid = document.getElementById('doctorsGrid');
+  const noDocs = document.getElementById('noDoctors');
+
+  if (docs.length === 0) {
+    grid.innerHTML = '';
+    noDocs.classList.add('show');
+    return;
+  }
+
+  noDocs.classList.remove('show');
+  grid.innerHTML = docs.map(d => createDoctorCard(d)).join('');
+}
+
+function createDoctorCard(d) {
+  const stars = '★'.repeat(Math.round(d.rating)) + '☆'.repeat(5 - Math.round(d.rating));
+  return `
+    <div class="doctor-card">
+      <div class="card-top">
+        <div class="doctor-avatar" style="background:${d.avatar}">${d.initials}</div>
+        <div class="doctor-info">
+          <div class="doctor-name">${d.name}</div>
+          <div class="doctor-spec">${d.icon} ${d.spec}</div>
+        </div>
+        <span class="availability-badge ${d.availability}">
+          <span class="dot"></span>
+          ${d.availability === 'available' ? 'Available' : 'Busy'}
+        </span>
+      </div>
+      <div class="card-rating">
+        <span class="stars">${stars}</span>
+        <span style="font-weight:600;font-size:0.85rem;color:white;">${d.rating}</span>
+        <span class="rating-count">(${d.reviews} reviews)</span>
+      </div>
+      <div class="card-meta">
+        <div class="meta-row"><i class="fas fa-map-marker-alt"></i> ${d.location}</div>
+        <div class="meta-row"><i class="fas fa-briefcase"></i> ${d.experience} experience</div>
+        <div class="meta-row"><i class="fas fa-rupee-sign"></i> Consultation: ${d.fee}</div>
+      </div>
+      <div class="card-actions">
+        <a href="tel:${d.phone}" class="btn-call">
+          <i class="fas fa-phone"></i> Call
+        </a>
+        <a href="https://wa.me/${d.whatsapp}?text=Hello%20${encodeURIComponent(d.name)}%2C%20I%20would%20like%20to%20book%20a%20consultation." target="_blank" class="btn-whatsapp">
+          <i class="fab fa-whatsapp"></i> WhatsApp
+        </a>
+      </div>
+      <button class="btn-book" onclick="bookAppointment('${d.name}')">
+        <i class="fas fa-calendar-check"></i> Book Appointment
+      </button>
+    </div>
+  `;
+}
+
+function bookAppointment(name) {
+  showToast(`📅 Appointment request sent to ${name}!`, 'success');
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST NOTIFICATIONS
+// ═══════════════════════════════════════════════════
+
+function showToast(msg, type = 'info') {
+  const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas ${icons[type]}"></i> ${msg}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3100);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+
+if (currentUser) {
+  enterDashboard();
+}
+
+// Enter key support
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('login-password')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+  document.getElementById('symptomInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) analyzeSymptoms();
+  });
+});
+</script>
+</body>
+</html>
